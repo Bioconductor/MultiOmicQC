@@ -14,19 +14,19 @@
 #'
 #' @title Utility functions for setting metadata in MultiAssayExperiment
 #'
-#' @description Replacement methods that apply \code{seqlevelsStyle<-} and
-#' \code{genome<-} to every ranged experiment (see
-#' \code{\link[MultiAssayExperiment]{hasRowRanges}}) in a
-#' \linkS4class{MultiAssayExperiment}. Experiments without row ranges are
+#' @description Replacement methods that apply `seqlevelsStyle<-` and
+#' `genome<-` to every ranged experiment (see
+#' [MultiAssayExperiment::hasRowRanges()]) in a
+#' [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]. Experiments without row ranges are
 #' left unchanged.
 #'
-#' @param x A \linkS4class{MultiAssayExperiment}
+#' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
-#' @param value For \code{seqlevelsStyle<-}, a single string naming the
-#' style (e.g., "UCSC" or "NCBI"). For \code{genome<-}, a single string
+#' @param value For `seqlevelsStyle<-`, a single string naming the
+#' style (e.g., "UCSC" or "NCBI"). For `genome<-`, a single string
 #' with the genome build (e.g., "hg19").
 #'
-#' @return A \linkS4class{MultiAssayExperiment} with updated ranged
+#' @return A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class] with updated ranged
 #' experiments
 #'
 #' @examples

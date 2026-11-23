@@ -14,7 +14,7 @@ checkSex(
 )
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
 \item{experiment}{\code{character(1)} The name of a gene expression
 experiment in \code{x}, with gene symbols as row names. For a
@@ -32,23 +32,23 @@ present in \code{experiment}.}
 \code{FALSE} for data already on a log scale.}
 }
 \value{
-A \linkS4class{DataFrame} with one row per sample in
+A \link[S4Vectors:DataFrame-class]{DataFrame} with one row per sample in
 \code{experiment} and columns:
 \describe{
-  \item{primary}{The participant identifier from the \code{sampleMap}}
-  \item{colname}{The sample identifier in \code{experiment}}
-  \item{reported}{The reported sex, as "female", "male", or \code{NA}}
-  \item{predicted}{The sex predicted from expression, or \code{NA}}
-  \item{femaleScore, maleScore}{The marker scores}
-  \item{status}{One of "match", "mismatch", "ambiguous", "unreported"
-  (no reported sex), or "undetermined" (no predictions could be made)}
+\item{primary}{The participant identifier from the \code{sampleMap}}
+\item{colname}{The sample identifier in \code{experiment}}
+\item{reported}{The reported sex, as "female", "male", or \code{NA}}
+\item{predicted}{The sex predicted from expression, or \code{NA}}
+\item{femaleScore, maleScore}{The marker scores}
+\item{status}{One of "match", "mismatch", "ambiguous", "unreported"
+(no reported sex), or "undetermined" (no predictions could be made)}
 }
 The marker genes used and the thresholds are stored in its
 \code{metadata}. A warning lists mismatched and ambiguous samples.
 }
 \description{
 Compares the sex recorded in the \code{colData} of a
-\linkS4class{MultiAssayExperiment} with the expression of sex-specific
+\link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment} with the expression of sex-specific
 marker genes in one experiment, and flags samples whose expression
 disagrees with the reported sex.
 }

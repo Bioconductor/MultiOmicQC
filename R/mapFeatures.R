@@ -3,49 +3,49 @@
 #' Replaces the row names of one experiment, such as UniProt protein
 #' accessions, with identifiers of another type, such as gene symbols,
 #' using an annotation resource that supports
-#' \code{\link[AnnotationDbi]{select}}. This lets the features of a
+#' [AnnotationDbi::select()]. This lets the features of a
 #' proteomics experiment be matched with those of a gene expression
-#' experiment in \code{\link{checkFeatureCorrelation}} and
-#' \code{\link{checkSampleIdentity}}.
+#' experiment in [checkFeatureCorrelation()] and
+#' [checkSampleIdentity()].
 #'
 #' @details
-#' \code{db} can be an \code{OrgDb} package such as \code{org.Hs.eg.db}
-#' (offline; e.g., \code{keytype = "UNIPROT"}, \code{column = "SYMBOL"}) or
-#' a \code{UniProt.ws} object (queries the UniProt web service for any
-#' species; e.g., \code{keytype = "UniProtKB"},
-#' \code{column = "gene_primary"}). See \code{keytypes(db)} and
-#' \code{columns(db)} for the available identifier types. The keys are
-#' taken from the first column of the \code{select()} result and the mapped
+#' `db` can be an `OrgDb` package such as `org.Hs.eg.db`
+#' (offline; e.g., `keytype = "UNIPROT"`, `column = "SYMBOL"`) or
+#' a `UniProt.ws` object (queries the UniProt web service for any
+#' species; e.g., `keytype = "UniProtKB"`,
+#' `column = "gene_primary"`). See `keytypes(db)` and
+#' `columns(db)` for the available identifier types. The keys are
+#' taken from the first column of the `select()` result and the mapped
 #' identifiers from the last.
 #'
 #' When a key maps to several identifiers, the first is used. Features
 #' that do not map are dropped. When several features map to the same
 #' identifier (e.g., protein isoforms of one gene), the feature with the
-#' fewest missing values is kept. For a \code{SummarizedExperiment}, the
-#' original identifiers are kept in a \code{rowData} column named after
-#' \code{keytype}. A message reports how many features were mapped and
+#' fewest missing values is kept. For a `SummarizedExperiment`, the
+#' original identifiers are kept in a `rowData` column named after
+#' `keytype`. A message reports how many features were mapped and
 #' dropped.
 #'
-#' @param x A \linkS4class{MultiAssayExperiment}
+#' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
-#' @param experiment \code{character(1)} The name of the experiment whose
+#' @param experiment `character(1)` The name of the experiment whose
 #' row names are mapped.
 #'
-#' @param db An annotation resource with a \code{select()} method, such as
-#' an \code{OrgDb} or a \code{UniProt.ws} object.
+#' @param db An annotation resource with a `select()` method, such as
+#' an `OrgDb` or a `UniProt.ws` object.
 #'
-#' @param keytype \code{character(1)} The type of the current row names, one
-#' of \code{keytypes(db)} (default \code{"UNIPROT"}).
+#' @param keytype `character(1)` The type of the current row names, one
+#' of `keytypes(db)` (default `"UNIPROT"`).
 #'
-#' @param column \code{character(1)} The type of the new row names, one of
-#' \code{columns(db)} (default \code{"SYMBOL"}).
+#' @param column `character(1)` The type of the new row names, one of
+#' `columns(db)` (default `"SYMBOL"`).
 #'
-#' @param stripIsoforms \code{logical(1)} Whether to remove UniProt isoform
-#' suffixes (e.g., \code{"P04637-2"} to \code{"P04637"}) before mapping
-#' (default \code{TRUE}). \code{OrgDb} packages do not include isoform
+#' @param stripIsoforms `logical(1)` Whether to remove UniProt isoform
+#' suffixes (e.g., `"P04637-2"` to `"P04637"`) before mapping
+#' (default `TRUE`). `OrgDb` packages do not include isoform
 #' accessions.
 #'
-#' @return \code{x} with the row names of \code{experiment} mapped
+#' @return `x` with the row names of `experiment` mapped
 #'
 #' @examples
 #' if (requireNamespace("org.Hs.eg.db", quietly = TRUE)) {

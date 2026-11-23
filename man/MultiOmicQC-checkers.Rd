@@ -17,7 +17,7 @@ checkSeqlevelsStyle(x)
 checkGenome(x)
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
 \item{exact}{\code{logical(1)} Whether all ranged experiments must have
 the same set of seqlevels (default \code{FALSE}).}
@@ -31,9 +31,9 @@ the conflicts.
 \description{
 A set of functions that check whether the genomic
 annotations (\code{seqinfo}) of the ranged experiments in a
-\linkS4class{MultiAssayExperiment} are compatible with each other.
+\link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment} are compatible with each other.
 Only experiments with row ranges (see
-\code{\link[MultiAssayExperiment]{hasRowRanges}}) are checked.
+\code{\link[MultiAssayExperiment:hasRowRanges]{MultiAssayExperiment::hasRowRanges()}}) are checked.
 
 The checks follow the rules of \code{merge()} for \code{Seqinfo}
 objects: differences in seqlevel order, experiments covering only some of

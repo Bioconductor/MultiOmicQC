@@ -11,21 +11,21 @@
 \S4method{genome}{MultiAssayExperiment}(x) <- value
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
-\item{value}{For \code{seqlevelsStyle<-}, a single string naming the
-style (e.g., "UCSC" or "NCBI"). For \code{genome<-}, a single string
+\item{value}{For \verb{seqlevelsStyle<-}, a single string naming the
+style (e.g., "UCSC" or "NCBI"). For \verb{genome<-}, a single string
 with the genome build (e.g., "hg19").}
 }
 \value{
-A \linkS4class{MultiAssayExperiment} with updated ranged
+A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment} with updated ranged
 experiments
 }
 \description{
-Replacement methods that apply \code{seqlevelsStyle<-} and
-\code{genome<-} to every ranged experiment (see
-\code{\link[MultiAssayExperiment]{hasRowRanges}}) in a
-\linkS4class{MultiAssayExperiment}. Experiments without row ranges are
+Replacement methods that apply \verb{seqlevelsStyle<-} and
+\verb{genome<-} to every ranged experiment (see
+\code{\link[MultiAssayExperiment:hasRowRanges]{MultiAssayExperiment::hasRowRanges()}}) in a
+\link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}. Experiments without row ranges are
 left unchanged.
 }
 \examples{

@@ -12,7 +12,7 @@ checkSampleIdentity(
 )
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
 \item{experiments}{\code{character(2)} The names of the two experiments
 to compare. For a \code{SummarizedExperiment}, the first assay is used.}
@@ -24,23 +24,23 @@ to compare. For a \code{SummarizedExperiment}, the first assay is used.}
 correlation for its samples to be called a match (default 2).}
 }
 \value{
-A \linkS4class{DataFrame} with one row per patient shared by
+A \link[S4Vectors:DataFrame-class]{DataFrame} with one row per patient shared by
 the two experiments and columns:
 \describe{
-  \item{primary}{The patient identifier}
-  \item{colname1, colname2}{The sample identifiers in the first and
-  second experiment}
-  \item{correlation}{The correlation between the patient's two samples}
-  \item{zscore}{\code{correlation} standardized against the correlations
-  of the patient's sample in the first experiment with all other
-  samples in the second}
-  \item{rank}{The rank of the patient's own sample among all samples in
-  the second experiment, by correlation with its sample in the first}
-  \item{reverseRank}{The same, from the second experiment to the first}
-  \item{bestMatch, bestCorrelation}{The patient whose sample in the
-  second experiment correlates best with this patient's sample in the
-  first, and that correlation}
-  \item{status}{"match", "swap", or "mismatch"; see Details}
+\item{primary}{The patient identifier}
+\item{colname1, colname2}{The sample identifiers in the first and
+second experiment}
+\item{correlation}{The correlation between the patient's two samples}
+\item{zscore}{\code{correlation} standardized against the correlations
+of the patient's sample in the first experiment with all other
+samples in the second}
+\item{rank}{The rank of the patient's own sample among all samples in
+the second experiment, by correlation with its sample in the first}
+\item{reverseRank}{The same, from the second experiment to the first}
+\item{bestMatch, bestCorrelation}{The patient whose sample in the
+second experiment correlates best with this patient's sample in the
+first, and that correlation}
+\item{status}{"match", "swap", or "mismatch"; see Details}
 }
 The full sample correlation matrix is stored as \code{correlations} in
 its \code{metadata}. A warning lists swapped and mismatched patients.
@@ -53,7 +53,7 @@ patient's samples. Detects sample swaps and mislabeled samples.
 }
 \details{
 Patients and features are matched as in
-\code{\link{checkFeatureCorrelation}}. Each feature is standardized
+\code{\link[=checkFeatureCorrelation]{checkFeatureCorrelation()}}. Each feature is standardized
 (z-scored) across patients in each experiment, so that differences
 between patients, rather than differences in abundance between
 features, drive the comparison. Then every sample in the first

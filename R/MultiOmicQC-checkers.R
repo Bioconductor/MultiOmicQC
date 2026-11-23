@@ -30,49 +30,49 @@
 #' @title Check seqinfo compatibility across ranged experiments
 #'
 #' @description A set of functions that check whether the genomic
-#' annotations (\code{seqinfo}) of the ranged experiments in a
-#' \linkS4class{MultiAssayExperiment} are compatible with each other.
+#' annotations (`seqinfo`) of the ranged experiments in a
+#' [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class] are compatible with each other.
 #' Only experiments with row ranges (see
-#' \code{\link[MultiAssayExperiment]{hasRowRanges}}) are checked.
+#' [MultiAssayExperiment::hasRowRanges()]) are checked.
 #'
-#' The checks follow the rules of \code{merge()} for \code{Seqinfo}
+#' The checks follow the rules of `merge()` for `Seqinfo`
 #' objects: differences in seqlevel order, experiments covering only some of
-#' the seqlevels, and unknown (\code{NA}) seqlengths or genomes are
+#' the seqlevels, and unknown (`NA`) seqlengths or genomes are
 #' compatible. Conflicting known values are not.
 #'
 #' @section checkSeqlevels:
-#' By default (\code{exact = FALSE}), fails when two ranged experiments
+#' By default (`exact = FALSE`), fails when two ranged experiments
 #' have no seqlevels in common, which usually points to a naming style or
 #' genome build mismatch. The order of seqlevels and experiments that
-#' cover a subset of the seqlevels (e.g., no \code{chrY}) are accepted.
-#' With \code{exact = TRUE}, fails unless all experiments have the same set
+#' cover a subset of the seqlevels (e.g., no `chrY`) are accepted.
+#' With `exact = TRUE`, fails unless all experiments have the same set
 #' of seqlevels (in any order); the warning lists the seqlevels missing from
 #' each experiment.
 #'
 #' @section checkSeqlengths:
 #' Fails when a seqlevel shared by two or more experiments has different
-#' known lengths. Unknown (\code{NA}) lengths are ignored.
+#' known lengths. Unknown (`NA`) lengths are ignored.
 #'
 #' @section checkSeqlevelsStyle:
 #' Fails when the ranged experiments have no naming style (e.g., "UCSC" or
 #' "NCBI") in common. An experiment can match several styles (e.g.,
-#' \code{c("1", "2")} matches both "NCBI" and "Ensembl"). Experiments whose
+#' `c("1", "2")` matches both "NCBI" and "Ensembl"). Experiments whose
 #' style cannot be determined are skipped.
 #'
 #' @section checkGenome:
 #' Fails when the ranged experiments report more than one genome build
-#' (e.g., "hg19" and "hg38"). Unknown (\code{NA}) genomes are ignored.
-#' Unlike \code{merge()}, genomes are compared even when the experiments
+#' (e.g., "hg19" and "hg38"). Unknown (`NA`) genomes are ignored.
+#' Unlike `merge()`, genomes are compared even when the experiments
 #' share no seqlevels.
 #'
-#' @param x A \linkS4class{MultiAssayExperiment}
+#' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
-#' @param exact \code{logical(1)} Whether all ranged experiments must have
-#' the same set of seqlevels (default \code{FALSE}).
+#' @param exact `logical(1)` Whether all ranged experiments must have
+#' the same set of seqlevels (default `FALSE`).
 #'
-#' @return A single logical: \code{TRUE} when the ranged experiments are
+#' @return A single logical: `TRUE` when the ranged experiments are
 #' compatible (or when there are fewer than two ranged experiments to
-#' compare), \code{FALSE} otherwise. When \code{FALSE}, a warning describes
+#' compare), `FALSE` otherwise. When `FALSE`, a warning describes
 #' the conflicts.
 #'
 #' @examples

@@ -14,7 +14,7 @@ mapFeatures(
 )
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
 \item{experiment}{\code{character(1)} The name of the experiment whose
 row names are mapped.}
@@ -40,10 +40,10 @@ accessions.}
 Replaces the row names of one experiment, such as UniProt protein
 accessions, with identifiers of another type, such as gene symbols,
 using an annotation resource that supports
-\code{\link[AnnotationDbi]{select}}. This lets the features of a
+\code{\link[AnnotationDbi:select]{AnnotationDbi::select()}}. This lets the features of a
 proteomics experiment be matched with those of a gene expression
-experiment in \code{\link{checkFeatureCorrelation}} and
-\code{\link{checkSampleIdentity}}.
+experiment in \code{\link[=checkFeatureCorrelation]{checkFeatureCorrelation()}} and
+\code{\link[=checkSampleIdentity]{checkSampleIdentity()}}.
 }
 \details{
 \code{db} can be an \code{OrgDb} package such as \code{org.Hs.eg.db}

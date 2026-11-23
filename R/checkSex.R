@@ -108,15 +108,15 @@
 
 #' Check reported sex against sex-specific gene expression
 #'
-#' Compares the sex recorded in the \code{colData} of a
-#' \linkS4class{MultiAssayExperiment} with the expression of sex-specific
+#' Compares the sex recorded in the `colData` of a
+#' [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class] with the expression of sex-specific
 #' marker genes in one experiment, and flags samples whose expression
 #' disagrees with the reported sex.
 #'
 #' @details
 #' For each sample, a female score is computed as the mean standardized
-#' (z-scored across samples) expression of \code{femaleGenes} (by default
-#' \emph{XIST}), and a male score from \code{maleGenes} (by default
+#' (z-scored across samples) expression of `femaleGenes` (by default
+#' *XIST*), and a male score from `maleGenes` (by default
 #' Y-chromosome genes). Genes that are missing from the experiment or have
 #' constant expression are skipped.
 #'
@@ -127,7 +127,7 @@
 #' much rarer than the other. A sample is predicted female when its female
 #' score is above the female threshold and its male score is below the male
 #' threshold, and male in the opposite case. Samples where the two scores
-#' disagree (e.g., low \emph{XIST} and low Y-gene expression, as seen in
+#' disagree (e.g., low *XIST* and low Y-gene expression, as seen in
 #' male tumors that have lost chromosome Y) are called ambiguous.
 #'
 #' Predictions require both sexes to be reported, and the marker genes to
@@ -139,42 +139,42 @@
 #' Reported sex values are matched case-insensitively: "female" and "f" are
 #' female, "male" and "m" are male. Other values are treated as missing.
 #'
-#' @seealso The \href{https://bioconductor.org/packages/massiR}{massiR}
+#' @seealso The [massiR](https://bioconductor.org/packages/massiR)
 #' package infers sex from Y-chromosome probe expression without reported
 #' sex labels, which can help with microarray datasets that lack sex
-#' annotations. Unlike \code{checkSex}, it does not use \emph{XIST}, so
+#' annotations. Unlike `checkSex`, it does not use *XIST*, so
 #' male tumors that have lost chromosome Y expression are called female.
 #'
-#' @param x A \linkS4class{MultiAssayExperiment}
+#' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
-#' @param experiment \code{character(1)} The name of a gene expression
-#' experiment in \code{x}, with gene symbols as row names. For a
-#' \code{SummarizedExperiment}, the first assay is used.
+#' @param experiment `character(1)` The name of a gene expression
+#' experiment in `x`, with gene symbols as row names. For a
+#' `SummarizedExperiment`, the first assay is used.
 #'
-#' @param sex \code{character(1)} The name of the \code{colData} column with
-#' the reported sex (default \code{"sex"}).
+#' @param sex `character(1)` The name of the `colData` column with
+#' the reported sex (default `"sex"`).
 #'
-#' @param femaleGenes,maleGenes \code{character()} Marker genes expressed in
+#' @param femaleGenes,maleGenes `character()` Marker genes expressed in
 #' females and males, respectively. At least one gene from each set must be
-#' present in \code{experiment}.
+#' present in `experiment`.
 #'
-#' @param log \code{logical(1)} Whether to transform expression with
-#' \code{log2(x + 1)} before scoring (default \code{TRUE}). Use
-#' \code{FALSE} for data already on a log scale.
+#' @param log `logical(1)` Whether to transform expression with
+#' `log2(x + 1)` before scoring (default `TRUE`). Use
+#' `FALSE` for data already on a log scale.
 #'
-#' @return A \linkS4class{DataFrame} with one row per sample in
-#' \code{experiment} and columns:
+#' @return A [DataFrame][S4Vectors::DataFrame-class] with one row per sample in
+#' `experiment` and columns:
 #' \describe{
-#'   \item{primary}{The participant identifier from the \code{sampleMap}}
-#'   \item{colname}{The sample identifier in \code{experiment}}
-#'   \item{reported}{The reported sex, as "female", "male", or \code{NA}}
-#'   \item{predicted}{The sex predicted from expression, or \code{NA}}
+#'   \item{primary}{The participant identifier from the `sampleMap`}
+#'   \item{colname}{The sample identifier in `experiment`}
+#'   \item{reported}{The reported sex, as "female", "male", or `NA`}
+#'   \item{predicted}{The sex predicted from expression, or `NA`}
 #'   \item{femaleScore, maleScore}{The marker scores}
 #'   \item{status}{One of "match", "mismatch", "ambiguous", "unreported"
 #'   (no reported sex), or "undetermined" (no predictions could be made)}
 #' }
 #' The marker genes used and the thresholds are stored in its
-#' \code{metadata}. A warning lists mismatched and ambiguous samples.
+#' `metadata`. A warning lists mismatched and ambiguous samples.
 #'
 #' @examples
 #' data(miniACC, package = "MultiAssayExperiment")

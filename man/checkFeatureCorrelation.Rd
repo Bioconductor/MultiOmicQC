@@ -13,7 +13,7 @@ checkFeatureCorrelation(
 )
 }
 \arguments{
-\item{x}{A \linkS4class{MultiAssayExperiment}}
+\item{x}{A \link[MultiAssayExperiment:MultiAssayExperiment-class]{MultiAssayExperiment}}
 
 \item{experiments}{\code{character(2)} The names of the two experiments
 to compare. For a \code{SummarizedExperiment}, the first assay is used.}
@@ -29,7 +29,7 @@ in both experiments for a feature's correlation to be computed
 (default 10).}
 }
 \value{
-A \linkS4class{DataFrame} with one row per shared feature and
+A \link[S4Vectors:DataFrame-class]{DataFrame} with one row per shared feature and
 columns \code{feature}, \code{n} (patients observed in both
 experiments), \code{correlation}, \code{pvalue}, and \code{padj}
 (Benjamini-Hochberg adjusted). Its \code{metadata} holds the
@@ -44,13 +44,13 @@ with a permutation null distribution.
 }
 \details{
 Patients and features shared by both experiments are found with
-\code{\link[MultiAssayExperiment]{intersectColumns}} and
-\code{\link[MultiAssayExperiment]{intersectRows}}; features are matched
+\code{\link[MultiAssayExperiment:intersectColumns]{MultiAssayExperiment::intersectColumns()}} and
+\code{\link[MultiAssayExperiment:intersectRows]{MultiAssayExperiment::intersectRows()}}; features are matched
 by row name (e.g., gene symbols). Map feature identifiers to a common
 type beforehand if needed, for example UniProt accessions to gene
 symbols with \code{AnnotationDbi::mapIds()}. Each experiment must have
 at most one sample per patient; see
-\code{\link[MultiAssayExperiment]{mergeReplicates}} and
+\code{\link[MultiAssayExperiment:mergeReplicates]{MultiAssayExperiment::mergeReplicates()}} and
 \code{TCGAutils::TCGAprimaryTumors()}.
 
 For each feature, the correlation uses the patients observed in both
@@ -102,6 +102,6 @@ if (requireNamespace("CPTACdata", quietly = TRUE) &&
 
 }
 \seealso{
-\code{\link{checkSampleIdentity}} to check that each patient's
+\code{\link[=checkSampleIdentity]{checkSampleIdentity()}} to check that each patient's
 samples match across the two experiments.
 }

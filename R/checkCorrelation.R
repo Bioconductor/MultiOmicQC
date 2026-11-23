@@ -80,22 +80,22 @@
 #'
 #' @details
 #' Patients and features shared by both experiments are found with
-#' \code{\link[MultiAssayExperiment]{intersectColumns}} and
-#' \code{\link[MultiAssayExperiment]{intersectRows}}; features are matched
+#' [MultiAssayExperiment::intersectColumns()] and
+#' [MultiAssayExperiment::intersectRows()]; features are matched
 #' by row name (e.g., gene symbols). Map feature identifiers to a common
 #' type beforehand if needed, for example UniProt accessions to gene
-#' symbols with \code{AnnotationDbi::mapIds()}. Each experiment must have
+#' symbols with `AnnotationDbi::mapIds()`. Each experiment must have
 #' at most one sample per patient; see
-#' \code{\link[MultiAssayExperiment]{mergeReplicates}} and
-#' \code{TCGAutils::TCGAprimaryTumors()}.
+#' [MultiAssayExperiment::mergeReplicates()] and
+#' `TCGAutils::TCGAprimaryTumors()`.
 #'
 #' For each feature, the correlation uses the patients observed in both
 #' experiments. The null distribution is built by shuffling which patient's
 #' sample in the second experiment is paired with each sample in the first,
-#' \code{nperm} times, and pooling the correlations of all features. The
+#' `nperm` times, and pooling the correlations of all features. The
 #' one-sided empirical p-value of a feature is the proportion of null
 #' correlations at least as large as its correlation. Shuffling uses the
-#' random number generator; call \code{set.seed()} beforehand for
+#' random number generator; call `set.seed()` beforehand for
 #' reproducible p-values.
 #'
 #' Related molecular layers usually correlate positively. A median feature
@@ -103,29 +103,29 @@
 #' that the experiments do not measure related features, or that many
 #' samples are mislabeled, and gives a warning.
 #'
-#' @param x A \linkS4class{MultiAssayExperiment}
+#' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
-#' @param experiments \code{character(2)} The names of the two experiments
-#' to compare. For a \code{SummarizedExperiment}, the first assay is used.
+#' @param experiments `character(2)` The names of the two experiments
+#' to compare. For a `SummarizedExperiment`, the first assay is used.
 #'
-#' @param method \code{character(1)} The correlation method, either
-#' \code{"spearman"} (default) or \code{"pearson"}.
+#' @param method `character(1)` The correlation method, either
+#' `"spearman"` (default) or `"pearson"`.
 #'
-#' @param nperm \code{integer(1)} The number of permutations for the null
+#' @param nperm `integer(1)` The number of permutations for the null
 #' distribution (default 50). Use 0 to skip the permutations.
 #'
-#' @param minObs \code{integer(1)} The minimum number of patients observed
+#' @param minObs `integer(1)` The minimum number of patients observed
 #' in both experiments for a feature's correlation to be computed
 #' (default 10).
 #'
-#' @return A \linkS4class{DataFrame} with one row per shared feature and
-#' columns \code{feature}, \code{n} (patients observed in both
-#' experiments), \code{correlation}, \code{pvalue}, and \code{padj}
-#' (Benjamini-Hochberg adjusted). Its \code{metadata} holds the
+#' @return A [DataFrame][S4Vectors::DataFrame-class] with one row per shared feature and
+#' columns `feature`, `n` (patients observed in both
+#' experiments), `correlation`, `pvalue`, and `padj`
+#' (Benjamini-Hochberg adjusted). Its `metadata` holds the
 #' experiments, the method, the number of patients, the number of
 #' permutations, and quantiles of the null distribution.
 #'
-#' @seealso \code{\link{checkSampleIdentity}} to check that each patient's
+#' @seealso [checkSampleIdentity()] to check that each patient's
 #' samples match across the two experiments.
 #'
 #' @examples
@@ -237,7 +237,7 @@ checkFeatureCorrelation <- function(x, experiments,
 #'
 #' @details
 #' Patients and features are matched as in
-#' \code{\link{checkFeatureCorrelation}}. Each feature is standardized
+#' [checkFeatureCorrelation()]. Each feature is standardized
 #' (z-scored) across patients in each experiment, so that differences
 #' between patients, rather than differences in abundance between
 #' features, drive the comparison. Then every sample in the first
@@ -247,11 +247,11 @@ checkFeatureCorrelation <- function(x, experiments,
 #' For each patient, the correlation between its two samples is compared
 #' with the correlations between its sample in the first experiment and
 #' all other patients' samples in the second, as a z-score. A correctly
-#' labeled patient's samples stand out (\code{zscore} of at least
-#' \code{minZ}) and are reported as a \code{"match"}. Two patients below
-#' \code{minZ} whose samples each correlate best with the other patient's
-#' are reported as a \code{"swap"}. Other patients below \code{minZ} are
-#' reported as a \code{"mismatch"}; this includes samples of low quality
+#' labeled patient's samples stand out (`zscore` of at least
+#' `minZ`) and are reported as a `"match"`. Two patients below
+#' `minZ` whose samples each correlate best with the other patient's
+#' are reported as a `"swap"`. Other patients below `minZ` are
+#' reported as a `"mismatch"`; this includes samples of low quality
 #' and samples from different tissue, as well as mislabeled samples.
 #'
 #' Identity calls need many informative shared features: in matched
@@ -263,17 +263,17 @@ checkFeatureCorrelation <- function(x, experiments,
 #'
 #' @inheritParams checkFeatureCorrelation
 #'
-#' @param minZ \code{numeric(1)} The minimum z-score of a patient's matched
+#' @param minZ `numeric(1)` The minimum z-score of a patient's matched
 #' correlation for its samples to be called a match (default 2).
 #'
-#' @return A \linkS4class{DataFrame} with one row per patient shared by
+#' @return A [DataFrame][S4Vectors::DataFrame-class] with one row per patient shared by
 #' the two experiments and columns:
 #' \describe{
 #'   \item{primary}{The patient identifier}
 #'   \item{colname1, colname2}{The sample identifiers in the first and
 #'   second experiment}
 #'   \item{correlation}{The correlation between the patient's two samples}
-#'   \item{zscore}{\code{correlation} standardized against the correlations
+#'   \item{zscore}{`correlation` standardized against the correlations
 #'   of the patient's sample in the first experiment with all other
 #'   samples in the second}
 #'   \item{rank}{The rank of the patient's own sample among all samples in
@@ -284,8 +284,8 @@ checkFeatureCorrelation <- function(x, experiments,
 #'   first, and that correlation}
 #'   \item{status}{"match", "swap", or "mismatch"; see Details}
 #' }
-#' The full sample correlation matrix is stored as \code{correlations} in
-#' its \code{metadata}. A warning lists swapped and mismatched patients.
+#' The full sample correlation matrix is stored as `correlations` in
+#' its `metadata`. A warning lists swapped and mismatched patients.
 #'
 #' @examples
 #' data(miniACC, package = "MultiAssayExperiment")
