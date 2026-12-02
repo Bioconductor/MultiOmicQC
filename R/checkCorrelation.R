@@ -4,9 +4,13 @@
 .pairExperiments <- function(x, experiments) {
     if (!is(x, "MultiAssayExperiment"))
         stop("Provide a 'MultiAssayExperiment' object")
-    if (!is.character(experiments) || length(experiments) != 2L ||
-        anyNA(experiments) || anyDuplicated(experiments) ||
-        !all(experiments %in% names(x)))
+    if (
+        !is.character(experiments) ||
+            length(experiments) != 2L ||
+            anyNA(experiments) ||
+            anyDuplicated(experiments) ||
+            !all(experiments %in% names(x))
+    )
         stop("'experiments' must be the names of two experiments in 'x'")
 
     ## a two-experiment object; building it from matching parts avoids the
@@ -38,8 +42,10 @@
     patients <- sort(
         intersect(mats[[1L]][["primary"]], mats[[2L]][["primary"]])
     )
-    features <- intersect(rownames(mats[[1L]][["mat"]]),
-        rownames(mats[[2L]][["mat"]]))
+    features <- intersect(
+        rownames(mats[[1L]][["mat"]]),
+        rownames(mats[[2L]][["mat"]])
+    )
     if (!length(patients) || !length(features))
         stop("The two experiments share no patients or no features")
     out <- lapply(mats, function(m) {
@@ -162,11 +168,17 @@
 #' }
 #'
 #' @export
-checkFeatureCorrelation <- function(x, experiments,
-    method = c("spearman", "pearson"), nperm = 50L, minObs = 10L) {
+checkFeatureCorrelation <- function(
+    x,
+    experiments,
+    method = c("spearman", "pearson"),
+    nperm = 50L,
+    minObs = 10L
+) {
     method <- match.arg(method)
     if (!isScalarNumber(nperm) || nperm < 0)
         stop("'nperm' must be a single non-negative number")
+
     if (!isScalarNumber(minObs) || minObs < 3)
         stop("'minObs' must be a single number of at least 3")
     pairs <- .pairExperiments(x, experiments)
@@ -178,32 +190,52 @@ checkFeatureCorrelation <- function(x, experiments,
     obs <- .rowCor(A, B, method)
     r <- obs[["r"]]
     r[obs[["n"]] < minObs] <- NA_real_
-    res <- DataFrame(feature = rownames(A), n = obs[["n"]],
-        correlation = r, pvalue = NA_real_, padj = NA_real_)
-    metadata(res) <- list(experiments = experiments, method = method,
-        nPatients = ncol(A), nperm = as.integer(nperm))
+    res <- DataFrame(
+        feature = rownames(A),
+        n = obs[["n"]],
+        correlation = r,
+        pvalue = NA_real_,
+        padj = NA_real_
+    )
+    metadata(res) <- list(
+        experiments = experiments,
+        method = method,
+        nPatients = ncol(A),
+        nperm = as.integer(nperm)
+    )
     if (nperm == 0)
         return(res)
 
-    null <- unlist(lapply(seq_len(nperm), function(i) {
-        perm <- .rowCor(A, B[, sample.int(ncol(B)), drop = FALSE], method)
-        perm[["r"]][perm[["n"]] >= minObs]
-    }), use.names = FALSE)
+    null <- unlist(
+        lapply(seq_len(nperm), function(i) {
+            perm <- .rowCor(A, B[, sample.int(ncol(B)), drop = FALSE], method)
+            perm[["r"]][perm[["n"]] >= minObs]
+        }),
+        use.names = FALSE
+    )
     null <- sort(null[!is.na(null)])
     atLeast <- length(null) - findInterval(r, null, left.open = TRUE)
-    res[["pvalue"]] <- ifelse(is.na(r), NA_real_,
-        (1 + atLeast) / (1 + length(null)))
+    res[["pvalue"]] <- ifelse(
+        is.na(r),
+        NA_real_,
+        (1 + atLeast) / (1 + length(null))
+    )
     res[["padj"]] <- p.adjust(res[["pvalue"]], method = "BH")
     nullQ <- quantile(null, c(0.025, 0.5, 0.975), names = FALSE)
-    metadata(res)[["null"]] <- c(q2.5 = nullQ[1L], median = nullQ[2L],
-        q97.5 = nullQ[3L])
+    metadata(res)[["null"]] <- c(
+        q2.5 = nullQ[1L],
+        median = nullQ[2L],
+        q97.5 = nullQ[3L]
+    )
 
     medianCor <- median(r, na.rm = TRUE)
     if (!is.na(medianCor) && medianCor <= nullQ[3L])
         warning(
-            "The median feature correlation (", round(medianCor, 3),
+            "The median feature correlation (",
+            round(medianCor, 3),
             ") is not above the 97.5th percentile of the permutation null (",
-            round(nullQ[3L], 3), "); check that the experiments measure ",
+            round(nullQ[3L], 3),
+            "); check that the experiments measure ",
             "related features and that samples are labeled correctly",
             call. = FALSE
         )
@@ -217,15 +249,29 @@ checkFeatureCorrelation <- function(x, experiments,
     patients <- rownames(C)
     idx <- seq_along(patients)
     bestRow <- apply(C, 1L, which.max)
-    rankRow <- vapply(idx, function(i)
-        rank(-C[i, ], na.last = "keep")[i], numeric(1L))
-    rankCol <- vapply(idx, function(j)
-        rank(-C[, j], na.last = "keep")[j], numeric(1L))
+    rankRow <- vapply(
+        idx,
+        function(i) {
+            rank(-C[i, ], na.last = "keep")[i]
+        },
+        numeric(1L)
+    )
+    rankCol <- vapply(
+        idx,
+        function(j) {
+            rank(-C[, j], na.last = "keep")[j]
+        },
+        numeric(1L)
+    )
     low <- is.na(zscore) | zscore < minZ
     swapped <- low & bestRow != idx & bestRow[bestRow] == idx & low[bestRow]
     status <- ifelse(!low, "match", ifelse(swapped, "swap", "mismatch"))
-    list(rank = unname(rankRow), reverseRank = unname(rankCol),
-        bestMatch = unname(patients[bestRow]), status = unname(status))
+    list(
+        rank = unname(rankRow),
+        reverseRank = unname(rankCol),
+        bestMatch = unname(patients[bestRow]),
+        status = unname(status)
+    )
 }
 
 #' Check that samples match across two experiments
@@ -266,8 +312,8 @@ checkFeatureCorrelation <- function(x, experiments,
 #' @param minZ `numeric(1)` The minimum z-score of a patient's matched
 #' correlation for its samples to be called a match (default 2).
 #'
-#' @return A [DataFrame][S4Vectors::DataFrame-class] with one row per patient shared by
-#' the two experiments and columns:
+#' @return A [DataFrame][S4Vectors::DataFrame-class] with one row per patient
+#'   shared by the two experiments and columns:
 #' \describe{
 #'   \item{primary}{The patient identifier}
 #'   \item{colname1, colname2}{The sample identifiers in the first and
@@ -328,8 +374,12 @@ checkFeatureCorrelation <- function(x, experiments,
 #' }
 #'
 #' @export
-checkSampleIdentity <- function(x, experiments,
-    method = c("spearman", "pearson"), minZ = 2) {
+checkSampleIdentity <- function(
+    x,
+    experiments,
+    method = c("spearman", "pearson"),
+    minZ = 2
+) {
     method <- match.arg(method)
     if (!isScalarNumber(minZ))
         stop("'minZ' must be a single number")
@@ -357,19 +407,29 @@ checkSampleIdentity <- function(x, experiments,
         primary = colnames(A),
         colname1 = pairs[[1L]][["colname"]],
         colname2 = pairs[[2L]][["colname"]],
-        correlation = unname(matched), zscore = unname(zscore),
-        rank = st[["rank"]], reverseRank = st[["reverseRank"]],
+        correlation = unname(matched),
+        zscore = unname(zscore),
+        rank = st[["rank"]],
+        reverseRank = st[["reverseRank"]],
         bestMatch = st[["bestMatch"]],
         bestCorrelation = unname(apply(C, 1L, max, na.rm = TRUE)),
         status = st[["status"]]
     )
-    metadata(res) <- list(experiments = experiments, method = method,
-        nFeatures = nrow(A), minZ = minZ, correlations = C)
+    metadata(res) <- list(
+        experiments = experiments,
+        method = method,
+        nFeatures = nrow(A),
+        minZ = minZ,
+        correlations = C
+    )
     medianZ <- median(zscore, na.rm = TRUE)
     if (is.na(medianZ) || medianZ < 3)
         warning(
             "Matched samples barely stand out (median z-score ",
-            round(medianZ, 2), " with ", nrow(A), " shared features); ",
+            round(medianZ, 2),
+            " with ",
+            nrow(A),
+            " shared features); ",
             "identity calls are unreliable",
             call. = FALSE
         )
@@ -380,22 +440,40 @@ checkSampleIdentity <- function(x, experiments,
 
 .warnIdentity <- function(res) {
     swaps <- res[res[["status"]] %in% "swap", , drop = FALSE]
-    swapPairs <- unique(vapply(seq_len(nrow(swaps)), function(i)
-        paste(sort(c(swaps[["primary"]][i], swaps[["bestMatch"]][i])),
-            collapse = " <-> "), character(1L)))
+    swapPairs <- unique(vapply(
+        seq_len(nrow(swaps)),
+        function(i) {
+            paste(
+                sort(c(swaps[["primary"]][i], swaps[["bestMatch"]][i])),
+                collapse = " <-> "
+            )
+        },
+        character(1L)
+    ))
     mismatched <- res[["primary"]][res[["status"]] %in% "mismatch"]
     msgs <- c(
-        if (length(swapPairs))
-            paste0("swap (", length(swapPairs), "): ",
-                paste(selectSome(swapPairs, 4L), collapse = ", ")),
-        if (length(mismatched))
-            paste0("mismatch (", length(mismatched), "): ",
-                paste(selectSome(mismatched, 4L), collapse = ", "))
+        if (length(swapPairs)) {
+            paste0(
+                "swap (",
+                length(swapPairs),
+                "): ",
+                paste(selectSome(swapPairs, 4L), collapse = ", ")
+            )
+        },
+        if (length(mismatched)) {
+            paste0(
+                "mismatch (",
+                length(mismatched),
+                "): ",
+                paste(selectSome(mismatched, 4L), collapse = ", ")
+            )
+        }
     )
     if (length(msgs))
         warning(
             "Samples that do not match across experiments:\n    ",
-            paste(msgs, collapse = "\n    "), call. = FALSE
+            paste(msgs, collapse = "\n    "),
+            call. = FALSE
         )
     invisible(NULL)
 }
