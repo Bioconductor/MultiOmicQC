@@ -12,7 +12,8 @@ Description: This package provides functions for quality control of
     seqlengths, seqlevelsStyle, and genome builds, across ranged
     experiments and provides helpers for harmonizing them. Sample-level
     helpers compare the reported sex of each sample with the expression
-    of sex-specific marker genes.
+    of sex-specific marker genes and flag patients whose clinical
+    metadata are near-identical, a sign of duplicate entries.
 Depends: R (>= 4.6.0),
     MultiAssayExperiment
 Imports:
@@ -30,6 +31,7 @@ Suggests:
     BiocStyle,
     CPTACdata,
     curatedTCGAData,
+    doppelgangR,
     GenomicRanges,
     IRanges,
     knitr,

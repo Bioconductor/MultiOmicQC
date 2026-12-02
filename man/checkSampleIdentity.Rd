@@ -24,8 +24,8 @@ to compare. For a \code{SummarizedExperiment}, the first assay is used.}
 correlation for its samples to be called a match (default 2).}
 }
 \value{
-A \link[S4Vectors:DataFrame-class]{DataFrame} with one row per patient shared by
-the two experiments and columns:
+A \link[S4Vectors:DataFrame-class]{DataFrame} with one row per patient
+shared by the two experiments and columns:
 \describe{
 \item{primary}{The patient identifier}
 \item{colname1, colname2}{The sample identifiers in the first and
