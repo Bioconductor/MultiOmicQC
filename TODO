@@ -15,7 +15,9 @@
 
 ## Duplicate Identification
 
-- [] Develop an extension for DoppelgangR to check for duplicate entries in sample metadata (colData).
+- [x] Develop an extension for DoppelgangR to check for duplicate entries in sample metadata (colData).
+  `checkDoppelgangers()` applies `doppelgangR::phenoDist()` to `colData`;
+  doppelgangR is in Suggests.
 
 ## Bioconductor Submission
 

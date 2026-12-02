@@ -2,6 +2,9 @@
 
 ## NEW FEATURES
 
+- `checkDoppelgangers()` flags pairs of patients whose `colData` is
+  near-identical, such as a patient entered twice under different IDs,
+  using the phenotype similarity of the doppelgangR package (Suggests).
 - `checkFeatureCorrelation()` correlates each feature shared by two
   experiments, such as gene expression and protein abundance, across
   matched patients, with empirical p-values from a permutation null.

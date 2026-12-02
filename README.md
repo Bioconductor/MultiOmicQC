@@ -11,6 +11,7 @@ Given two or more datasets on genomic intervals or with genomic build informatio
 
 ## Sample level checks
 - [x] Sex check against marker gene expression — `checkSex()`
+- [x] Duplicate patients with near-identical `colData` — `checkDoppelgangers()`
 - [ ] Population prediction (genetic data)
 
 ## Cross-experiment checks
