@@ -1,0 +1,406 @@
+---
+title: "Quality control of multi-omics data with MultiOmicQC"
+author:
+- name: Marcel Ramos
+  affiliation: CUNY School of Public Health
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  BiocStyle::html_document:
+    toc_float: true
+vignette: >
+  %\VignetteIndexEntry{Quality control of multi-omics data with MultiOmicQC}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+# Introduction
+
+`r BiocStyle::Biocpkg("MultiAssayExperiment")` coordinates several
+experiments on the same patients, and its constructor and validity checks
+make sure that samples and patients are linked consistently. They do not
+check whether the data themselves agree: whether ranged experiments use the
+same genome build, whether a sample labeled as one patient really comes from
+that patient, or whether a patient was entered twice in the clinical data.
+
+*MultiOmicQC* provides those checks, in three groups:
+
+| Group | Functions |
+|-------|-----------|
+| Genomic annotations of ranged experiments | `checkSeqlevels()`, `checkSeqlengths()`, `checkSeqlevelsStyle()`, `checkGenome()`, `seqlevelsStyle<-`, `genome<-` |
+| Sample-level checks | `checkSex()`, `checkDoppelgangers()` |
+| Cross-experiment checks | `checkFeatureCorrelation()`, `checkSampleIdentity()`, `mapFeatures()` |
+
+Each check either returns `TRUE`/`FALSE`, or a `DataFrame` with one row per
+sample, patient, or feature. Each one gives a warning that names the
+problems it finds, so checks can run unattended in a pipeline and still draw
+attention to problems.
+
+This vignette runs every check on `miniACC`, a small subset of the TCGA
+adrenocortical carcinoma data that ships with *MultiAssayExperiment*. Where
+`miniACC` lacks the data a check needs, or has no problems to find, we add
+them by hand, so the output shows what each check reports when something is
+wrong.
+
+# Installation
+
+```{r install, eval = FALSE}
+if (!require("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("MultiOmicQC")
+```
+
+```{r load, message = FALSE}
+library(MultiOmicQC)
+data(miniACC, package = "MultiAssayExperiment")
+miniACC
+```
+
+# Genomic annotations
+
+Experiments with genomic coordinates, such as copy number segments or
+methylation probes, can only be combined if their `seqinfo` agrees. The
+checkers look at every experiment with row ranges (see
+`MultiAssayExperiment::hasRowRanges()`) and follow the rules of `merge()` for
+`Seqinfo` objects: a different order of seqlevels, an experiment that covers
+only some chromosomes, and unknown (`NA`) lengths or genomes are compatible,
+but conflicting known values are not.
+
+`miniACC` has no ranged experiments, so we add three small ones. `cnA` uses
+UCSC names on hg19, `cnB` uses UCSC names on hg38 and lacks `chrX`, and
+`cnC` uses NCBI names.
+
+```{r ranged, message = FALSE, warning = FALSE}
+library(GenomicRanges)
+samples <- colnames(miniACC)[["RNASeq2GeneNorm"]]
+makeRanged <- function(chrs, lengths = NA, genome = NA) {
+    gr <- GRanges(chrs, IRanges(seq_along(chrs), width = 1))
+    seqlengths(gr) <- lengths
+    genome(gr) <- genome
+    SummarizedExperiment(
+        matrix(0, nrow = length(chrs), ncol = length(samples),
+            dimnames = list(NULL, samples)),
+        rowRanges = gr
+    )
+}
+hg19 <- c(249250621, 243199373, 155270560)
+hg38 <- c(242193529, 248956422)
+cnA <- makeRanged(c("chr1", "chr2", "chrX"), hg19, "hg19")
+cnB <- makeRanged(c("chr2", "chr1"), hg38, "hg38")
+cnC <- makeRanged(c("1", "2"))
+mae <- c(miniACC, cnA = cnA, cnB = cnB, cnC = cnC,
+    mapFrom = rep("RNASeq2GeneNorm", 3))
+hasRowRanges(mae)
+```
+
+`cnC` has no seqlevels in common with the others, which usually means a
+naming style or genome build mismatch:
+
+```{r checkSeqlevels}
+checkSeqlevels(mae)
+checkSeqlevelsStyle(mae)
+```
+
+The `seqlevelsStyle<-` and `genome<-` replacement methods for a
+`MultiAssayExperiment` apply to every ranged experiment at once and leave the
+other experiments alone. After switching all experiments to UCSC names, the
+seqlevels and styles agree:
+
+```{r setStyle}
+seqlevelsStyle(mae) <- "UCSC"
+checkSeqlevels(mae)
+checkSeqlevelsStyle(mae)
+```
+
+`checkSeqlevels(exact = TRUE)` also requires the same set of chromosomes in
+every experiment, and lists those missing:
+
+```{r exact}
+checkSeqlevels(mae, exact = TRUE)
+```
+
+The names now agree, but the genome builds and chromosome lengths do not:
+`cnA` is on hg19 and `cnB` is on hg38.
+
+```{r genome}
+checkGenome(mae)
+checkSeqlengths(mae)
+```
+
+Here, `cnB` would need to be lifted over to hg19 (or `cnA` to hg38) before
+the experiments are compared. `genome<-` only relabels the build; use it to
+fill in a genome that is missing, not to convert coordinates. For example,
+`cnC` has no recorded genome, so `checkGenome()` ignores it. Without the
+conflicting experiment, labeling all experiments as hg19 passes:
+
+```{r setGenome, message = FALSE, warning = FALSE}
+cnAC <- mae[, , c("cnA", "cnC")]
+genome(cnAC) <- "hg19"
+checkGenome(cnAC)
+```
+
+# Sample-level checks
+
+## Reported sex and sex-specific gene expression
+
+Comparing the reported sex of each patient with the expression of
+sex-specific genes is a quick way to find mislabeled samples. `checkSex()`
+scores each sample on *XIST*, which is expressed in females, and on
+Y-chromosome genes such as *RPS4Y1*, which are expressed in males. It then
+compares each score with a threshold halfway between the medians in the
+reported females and males.
+
+The 198 genes in `miniACC` do not include these markers, so we simulate them
+from the reported `gender`, and swap the sex of the first two samples:
+
+```{r simulateSex, warning = FALSE}
+## the patient part of each TCGA sample barcode
+patients <- TCGAutils::TCGAbarcode(samples)
+idx <- match(patients, rownames(colData(miniACC)))
+gender <- colData(miniACC)[["gender"]][idx]
+## the sex the marker genes will show; the first two samples are swapped
+expressed <- gender
+swapped <- ifelse(gender[1:2] == "female", "male", "female")
+expressed[1:2] <- swapped
+isMale <- expressed == "male"
+set.seed(1)
+noise <- function() rnorm(length(samples), sd = 0.5)
+sexGenes <- rbind(
+    XIST = ifelse(isMale, 1, 10) + noise(),
+    RPS4Y1 = ifelse(isMale, 11, 1) + noise(),
+    KDM5D = ifelse(isMale, 8, 0.5) + noise()
+)
+colnames(sexGenes) <- samples
+## checkSex() expects counts-like values by default and takes log2(x + 1)
+sexCounts <- 2^sexGenes
+maeSex <- c(miniACC, sexGenes = sexCounts, mapFrom = "RNASeq2GeneNorm")
+```
+
+`sex` names the `colData` column with the reported sex. The warning lists the
+samples whose expression disagrees with it:
+
+```{r checkSex}
+sexRes <- checkSex(maeSex, "sexGenes", sex = "gender")
+sexRes
+table(sexRes[["status"]])
+flagged <- sexRes[["status"]] != "match"
+sexRes[flagged, ]
+metadata(sexRes)
+```
+
+Samples with low *XIST* and low Y-gene expression, as in male tumors that
+have lost chromosome Y, are reported as `"ambiguous"` rather than as
+mismatches.
+
+```{r plotSex, fig.cap = "Marker scores of each sample, colored by reported sex. The dashed lines are the thresholds; the two swapped samples fall in the opposite corner."}
+cols <- c(female = "#D55E00", male = "#0072B2")
+thresholds <- metadata(sexRes)[["thresholds"]]
+plot(sexRes[["femaleScore"]], sexRes[["maleScore"]],
+    col = cols[sexRes[["reported"]]], pch = ifelse(flagged, 19, 1),
+    xlab = "Female score (XIST)", ylab = "Male score (Y genes)")
+abline(v = thresholds[["female"]], h = thresholds[["male"]], lty = 2)
+legend("topright", legend = c(names(cols), "flagged"), bty = "n",
+    col = c(cols, "black"), pch = c(1, 1, 19))
+```
+
+## Duplicate patients in the clinical data
+
+A patient entered twice under two identifiers inflates the sample size and,
+when the two entries end up on different sides of a training and test split,
+the apparent performance of a predictive model. `checkDoppelgangers()` looks
+for such duplicates in `colData` with the phenotype similarity of
+`r BiocStyle::Biocpkg("doppelgangR")`: the weighted proportion of columns in
+which two patients have the same value, where rare shared values count for
+more than common ones.
+
+We enter the first patient's clinical data a second time, under the ID and
+follow-up time of the second patient. This section runs only when
+*doppelgangR* is installed:
+
+```{r doppelgangers, eval = requireNamespace("doppelgangR", quietly = TRUE)}
+cd <- colData(miniACC)
+cd[2, ] <- cd[1, ]
+cd[["patientID"]][2] <- rownames(cd)[2]
+cd[["days_to_last_followup"]][2] <- 1000
+maeDup <- miniACC
+colData(maeDup) <- cd
+dups <- checkDoppelgangers(maeDup)
+dups
+```
+
+Duplicates are rarely exact copies, which is why the follow-up time and
+identifier differ here. The similarities of all pairs are kept in the
+`metadata`, which helps to choose a different `minSimilarity`:
+
+```{r doppelgangersHist, eval = requireNamespace("doppelgangR", quietly = TRUE), fig.cap = "Phenotype similarity of all pairs of patients. The dashed line is the default threshold."}
+sim <- metadata(dups)[["similarity"]]
+pairSim <- sim[upper.tri(sim)]
+hist(pairSim, breaks = 50, main = NULL, xlab = "Phenotype similarity")
+abline(v = metadata(dups)[["minSimilarity"]], lty = 2)
+```
+
+# Cross-experiment checks
+
+When two experiments measure the same genes in the same patients, such as
+gene expression and protein abundance, or two expression platforms, their
+agreement can show whether the experiments were matched correctly. Both
+checks match patients with `MultiAssayExperiment::intersectColumns()` and
+features by row name with `MultiAssayExperiment::intersectRows()`. Each
+experiment must have at most one sample per patient; use
+`MultiAssayExperiment::mergeReplicates()` or
+`TCGAutils::TCGAprimaryTumors()` first if needed.
+
+## Matching feature identifiers
+
+Features are matched by row name, so both experiments need the same type of
+identifier. Proteomics data often use UniProt accessions, and
+`mapFeatures()` converts them to gene symbols with an `OrgDb` package
+(offline) or a `UniProt.ws` object (online, any species).
+
+The protein array in `miniACC` already uses gene symbols. To show the
+mapping, we first replace them with UniProt accessions:
+
+```{r mapFeatures, message = FALSE}
+library(org.Hs.eg.db)
+rppa <- miniACC[["RPPAArray"]]
+head(rownames(rppa))
+uniprot <- mapIds(org.Hs.eg.db, rownames(rppa),
+    column = "UNIPROT", keytype = "SYMBOL")
+rownames(rppa) <- uniprot
+maeUniprot <- miniACC
+maeUniprot[["RPPAArray"]] <- rppa[!is.na(uniprot), ]
+head(rownames(maeUniprot[["RPPAArray"]]))
+```
+
+`mapFeatures()` then maps the accessions back to symbols, reports how many
+features were mapped or dropped, and keeps the accessions in `rowData`:
+
+```{r mapBack}
+mapped <- mapFeatures(maeUniprot, "RPPAArray", org.Hs.eg.db)
+rd <- rowData(mapped[["RPPAArray"]])
+head(rd[, "UNIPROT", drop = FALSE])
+```
+
+## Feature correlation
+
+`checkFeatureCorrelation()` computes, for each gene measured in both
+experiments, the correlation across patients between the two experiments.
+It then compares each correlation with a null distribution built by
+shuffling which patients are paired. Related molecular layers usually
+correlate positively, so a median correlation that is no better than the
+null suggests that the experiments measure different things, or that many
+samples are mislabeled. The permutations use the random number generator, so
+set a seed for reproducible p-values.
+
+```{r featureCor}
+rnaProtein <- c("RNASeq2GeneNorm", "RPPAArray")
+set.seed(1)
+corRes <- checkFeatureCorrelation(miniACC, rnaProtein)
+byCor <- order(corRes[["correlation"]], decreasing = TRUE)
+corRes[byCor, ]
+metadata(corRes)[["null"]]
+```
+
+The median gene correlation is far above the 97.5th percentile of the null,
+as expected for RNA and protein from the same tumors.
+
+```{r plotCor, fig.cap = "Correlation of each gene between RNA-seq and the protein array (bars) and the 95% range of the permutation null (dashed lines)."}
+nullQ <- metadata(corRes)[["null"]]
+hist(corRes[["correlation"]], breaks = 20, xlim = c(-1, 1), main = NULL,
+    xlab = "RNA-protein correlation (Spearman)")
+abline(v = nullQ[c("q2.5", "q97.5")], lty = 2)
+```
+
+If the patients of one experiment are mislabeled, the correlations collapse
+to the null, and a warning says so. We shuffle the sample names of the protein
+array:
+
+```{r featureCorShuffled}
+shuffled <- miniACC
+rppa <- shuffled[["RPPAArray"]]
+set.seed(2)
+colnames(rppa) <- sample(colnames(rppa))
+shuffled[["RPPAArray"]] <- rppa
+set.seed(1)
+shuffledRes <- checkFeatureCorrelation(shuffled, rnaProtein)
+median(shuffledRes[["correlation"]], na.rm = TRUE)
+```
+
+## Sample identity
+
+`checkFeatureCorrelation()` asks whether the experiments agree overall;
+`checkSampleIdentity()` asks which patients do not. It standardizes each
+gene across patients, correlates every sample of the first experiment with
+every sample of the second across genes, and asks whether each patient's two
+samples correlate better with each other than with other patients' samples.
+The result is a z-score per patient. Two patients whose samples each match
+the other best are reported as a `"swap"`, and other patients that do not
+stand out as a `"mismatch"`.
+
+Identity calls need many shared genes. With the 33 genes of the protein
+array, matched samples barely stand out, and a warning says that the calls
+are unreliable:
+
+```{r identityRPPA}
+idRPPA <- checkSampleIdentity(miniACC, rnaProtein)
+summary(idRPPA[["zscore"]])
+```
+
+To show the check working, we simulate a second expression platform from
+the RNA-seq data, measuring the same 198 genes with added noise, and swap
+the data of the first two patients. `c()` assigns the columns of
+`platform2` to patients by position, following `mapFrom`, so the swap must
+move the data, not the column names:
+
+```{r simulatePlatform, warning = FALSE}
+rnaCounts <- assay(miniACC[["RNASeq2GeneNorm"]])
+rna <- log2(rnaCounts + 1)
+set.seed(1)
+platformNoise <- matrix(rnorm(length(rna), sd = 1), nrow = nrow(rna))
+platform2 <- rna + platformNoise
+platform2[, 1:2] <- platform2[, 2:1]
+maePlatform <- c(miniACC, platform2 = platform2,
+    mapFrom = "RNASeq2GeneNorm")
+```
+
+```{r identity}
+idRes <- checkSampleIdentity(maePlatform, c("RNASeq2GeneNorm", "platform2"))
+table(idRes[["status"]])
+notMatched <- idRes[["status"]] != "match"
+idRes[notMatched, ]
+```
+
+The two swapped patients are found, and each one's best match is the other.
+The full sample correlation matrix is kept in the `metadata`:
+
+```{r plotIdentity, fig.cap = "Correlation of each RNA-seq sample (rows) with each sample of the simulated platform (columns), ordered by patient. Correct pairs lie on the diagonal; the swapped pair is off the diagonal in the top-left corner."}
+C <- metadata(idRes)[["correlations"]]
+## image() draws the first row at the bottom; flip so patient 1 is on top
+topDown <- C[rev(seq_len(nrow(C))), ]
+image(t(topDown), axes = FALSE,
+    col = hcl.colors(50, "Blue-Red 3"), xlab = "platform2",
+    ylab = "RNASeq2GeneNorm")
+```
+
+In real data, a patient reported as a `"mismatch"` may be mislabeled, but it
+may also be a sample of low quality or from a different tissue. The
+`correlation`, `rank`, and `bestMatch` columns help tell these apart.
+
+# A worked example with real proteomics
+
+The examples in `?checkFeatureCorrelation` and `?checkSampleIdentity` apply
+both checks to TCGA ovarian tumors profiled by gene expression microarrays
+and by mass-spectrometry proteomics from the Clinical Proteomic Tumor
+Analysis Consortium (CPTAC). Those data need an internet connection and the
+*CPTACdata* package, and are not run here. There, thousands of shared genes
+make the identity calls reliable, and `checkSampleIdentity()` finds two
+patients whose samples appear swapped in the PNNL proteome.
+
+# Session information
+
+```{r sessionInfo}
+sessionInfo()
+```
