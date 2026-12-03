@@ -79,25 +79,31 @@ Reported sex values are matched case-insensitively: "female" and "f" are
 female, "male" and "m" are male. Other values are treated as missing.
 }
 \examples{
-data(miniACC, package = "MultiAssayExperiment")
-## miniACC has no sex marker genes, so simulate an expression experiment
-## from the reported gender, with the sex of two samples swapped
-samples <- colnames(miniACC)[["RNASeq2GeneNorm"]]
-gender <- miniACC$gender[match(
-    substr(samples, 1, 12), rownames(colData(miniACC))
-)]
-gender[1:2] <- ifelse(gender[1:2] == "female", "male", "female")
-isMale <- gender == "male"
-jitter <- 0.3 * sin(seq_along(samples))
-expr <- rbind(
-    XIST = ifelse(isMale, 1, 10) + jitter,
-    RPS4Y1 = ifelse(isMale, 11, 1) + jitter,
-    KDM5D = ifelse(isMale, 8, 0.5) - jitter
-)
-colnames(expr) <- samples
-mae <- c(miniACC, sexGenes = 2^expr, mapFrom = "RNASeq2GeneNorm")
-res <- checkSex(mae, "sexGenes", sex = "gender")
-res[res$status != "match", ]
+if (requireNamespace("TCGAutils", quietly = TRUE)) {
+    data(miniACC, package = "MultiAssayExperiment")
+    ## miniACC has no sex marker genes, so simulate an expression
+    ## experiment from the reported gender, with the sex of two samples
+    ## swapped
+    samples <- colnames(miniACC)[["RNASeq2GeneNorm"]]
+    patients <- TCGAutils::TCGAbarcode(samples)
+    idx <- match(patients, rownames(colData(miniACC)))
+    gender <- colData(miniACC)[["gender"]][idx]
+    swapped <- ifelse(gender[1:2] == "female", "male", "female")
+    gender[1:2] <- swapped
+    isMale <- gender == "male"
+    jitter <- 0.3 * sin(seq_along(samples))
+    expr <- rbind(
+        XIST = ifelse(isMale, 1, 10) + jitter,
+        RPS4Y1 = ifelse(isMale, 11, 1) + jitter,
+        KDM5D = ifelse(isMale, 8, 0.5) - jitter
+    )
+    colnames(expr) <- samples
+    counts <- 2^expr
+    mae <- c(miniACC, sexGenes = counts, mapFrom = "RNASeq2GeneNorm")
+    res <- checkSex(mae, "sexGenes", sex = "gender")
+    flagged <- res[["status"]] != "match"
+    res[flagged, ]
+}
 
 }
 \seealso{
