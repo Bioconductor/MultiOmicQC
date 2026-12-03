@@ -80,14 +80,17 @@ panel.
 \examples{
 data(miniACC, package = "MultiAssayExperiment")
 ## simulate a second expression platform from the RNA-seq data, with
-## the samples of two patients swapped
-rna <- log2(SummarizedExperiment::assay(miniACC[["RNASeq2GeneNorm"]]) + 1)
+## the data of two patients swapped (c() assigns columns by position)
+counts <- SummarizedExperiment::assay(miniACC[["RNASeq2GeneNorm"]])
+rna <- log2(counts + 1)
 set.seed(1)
-platform2 <- rna + matrix(rnorm(length(rna), sd = 1), nrow(rna))
-colnames(platform2)[1:2] <- colnames(platform2)[2:1]
+noise <- matrix(rnorm(length(rna), sd = 1), nrow = nrow(rna))
+platform2 <- rna + noise
+platform2[, 1:2] <- platform2[, 2:1]
 mae <- c(miniACC, platform2 = platform2, mapFrom = "RNASeq2GeneNorm")
 res <- checkSampleIdentity(mae, c("RNASeq2GeneNorm", "platform2"))
-res[res$status != "match", ]
+notMatched <- res[["status"]] != "match"
+res[notMatched, ]
 
 ## 33 genes on a protein array are too few for reliable identity calls
 res <- checkSampleIdentity(miniACC, c("RNASeq2GeneNorm", "RPPAArray"))
