@@ -2,8 +2,11 @@ source("helpers.R")
 
 samples <- colnames(miniACC)[["RNASeq2GeneNorm"]]
 smap <- sampleMap(miniACC)
-primary <- smap$primary[match(samples, smap$colname)]
-gender <- miniACC$gender[match(primary, rownames(colData(miniACC)))]
+idx <- match(samples, smap$colname)
+primary <- smap$primary[idx]
+idx <- match(primary, rownames(colData(miniACC)))
+gender <- miniACC$gender[idx]
+logCounts <- log2(makeSexGenes() + 1)
 
 ## input validation
 mae <- addSexGenes()
@@ -20,7 +23,7 @@ expect_error(
 expect_error(
     checkSex(miniACC, "RNASeq2GeneNorm", sex = "gender"), "at least one gene"
 )
-negative <- addSexGenes(data = log2(makeSexGenes() + 1) - 5)
+negative <- addSexGenes(data = logCounts - 5)
 expect_error(checkSex(negative, "sexGenes", sex = "gender"), "log = FALSE")
 
 ## all reported sexes agree with expression: no warning, all match
@@ -38,10 +41,10 @@ expect_identical(metadata(res)$maleGenes, c("RPS4Y1", "DDX3Y", "KDM5D"))
 expect_identical(names(metadata(res)$thresholds), c("female", "male"))
 
 ## swapped samples are flagged as mismatches
+swapIdx <- c(3, 10, 20)
+swapped <- samples[swapIdx]
 truth <- gender
-swapped <- samples[c(3, 10, 20)]
-truth[c(3, 10, 20)] <- ifelse(truth[c(3, 10, 20)] == "female",
-    "male", "female")
+truth[swapIdx] <- ifelse(truth[swapIdx] == "female", "male", "female")
 mae <- addSexGenes(sexes = truth)
 expect_warning(checkSex(mae, "sexGenes", sex = "gender"), "mismatch \\(3\\)")
 res <- suppressWarnings(checkSex(mae, "sexGenes", sex = "gender"))
@@ -58,9 +61,11 @@ expect_true(is.na(res$predicted[res$colname == male1]))
 expect_warning(checkSex(mae, "sexGenes", sex = "gender"), "ambiguous \\(1\\)")
 
 ## a single reported male among females is enough to calibrate
-keep <- rownames(colData(miniACC)) %in%
-    c(primary[gender == "female"], primary[gender == "male"][2L])
-oneMale <- suppressWarnings(addSexGenes()[, keep, ])
+secondMale <- primary[gender == "male"][2L]
+kept <- c(primary[gender == "female"], secondMale)
+keep <- rownames(colData(miniACC)) %in% kept
+withSex <- addSexGenes()
+oneMale <- suppressWarnings(withSex[, keep, ])
 res <- checkSex(oneMale, "sexGenes", sex = "gender")
 expect_identical(sum(res$reported == "male"), 1L)
 expect_true(all(res$status == "match"))
@@ -78,7 +83,8 @@ expect_true(all(res$status[res$primary %in% unreported] == "unreported"))
 expect_true(all(res$status[!res$primary %in% unreported] == "match"))
 
 ## a single reported sex cannot be checked
-females <- suppressWarnings(addSexGenes()[, miniACC$gender == "female", ])
+isFemale <- miniACC$gender == "female"
+females <- suppressWarnings(withSex[, isFemale, ])
 expect_warning(checkSex(females, "sexGenes", sex = "gender"),
     "Both sexes must be reported")
 res <- suppressWarnings(checkSex(females, "sexGenes", sex = "gender"))
@@ -86,14 +92,15 @@ expect_true(all(res$status == "undetermined"))
 expect_true(all(is.na(res$predicted)))
 
 ## markers that do not separate the reported groups give no predictions
-inverted <- addSexGenes(sexes = ifelse(gender == "female", "male", "female"))
+opposite <- ifelse(gender == "female", "male", "female")
+inverted <- addSexGenes(sexes = opposite)
 expect_warning(checkSex(inverted, "sexGenes", sex = "gender"),
     "does not separate")
 res <- suppressWarnings(checkSex(inverted, "sexGenes", sex = "gender"))
 expect_true(all(res$status == "undetermined"))
 
 ## custom marker genes and log = FALSE
-logged <- addSexGenes(data = log2(makeSexGenes() + 1))
+logged <- addSexGenes(data = logCounts)
 res <- checkSex(logged, "sexGenes", sex = "gender", log = FALSE,
     maleGenes = "RPS4Y1")
 expect_true(all(res$status == "match"))
@@ -107,8 +114,9 @@ res <- checkSex(flat, "sexGenes", sex = "gender")
 expect_true(all(res$status == "match"))
 
 ## SummarizedExperiment input uses the first assay
+counts <- makeSexGenes()
 se <- SummarizedExperiment::SummarizedExperiment(
-    list(counts = makeSexGenes(), other = -makeSexGenes())
+    list(counts = counts, other = -counts)
 )
 seMae <- addSexGenes(data = se)
 res <- checkSex(seMae, "sexGenes", sex = "gender")

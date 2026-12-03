@@ -31,8 +31,10 @@ mae <- addRanged(
     cnB = makeRanged(c("chr1", "chr3"))
 )
 genome(mae) <- "hg19"
-for (nm in c("cnA", "cnB"))
-    expect_true(all(Seqinfo::genome(rowRanges(mae[[nm]])) == "hg19"))
+for (nm in c("cnA", "cnB")) {
+    genomes <- Seqinfo::genome(rowRanges(mae[[nm]]))
+    expect_true(all(genomes == "hg19"))
+}
 for (nm in names(miniACC))
     expect_identical(mae[[nm]], miniACC[[nm]])
 

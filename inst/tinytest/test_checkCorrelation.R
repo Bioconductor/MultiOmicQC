@@ -27,8 +27,9 @@ expect_error(checkFeatureCorrelation(noShared, c("RPPAArray", "other")),
 ## patients with more than one sample in an experiment
 dup <- makePlatform2()[, 1:3]
 colnames(dup) <- c("s1", "s2", "s3")
+patients <- rownames(colData(miniACC))
 smap <- S4Vectors::DataFrame(assay = "dup",
-    primary = rownames(colData(miniACC))[c(1, 1, 2)],
+    primary = patients[c(1, 1, 2)],
     colname = c("s1", "s2", "s3"))
 dupMae <- suppressWarnings(c(miniACC, dup = dup, sampleMap = smap))
 expect_error(checkFeatureCorrelation(dupMae, c("RNASeq2GeneNorm", "dup")),
@@ -49,7 +50,8 @@ expect_identical(metadata(res)$experiments, exps)
 expect_identical(metadata(res)$method, "spearman")
 expect_identical(names(metadata(res)$null), c("q2.5", "median", "q97.5"))
 expect_true(all(abs(res$correlation) <= 1, na.rm = TRUE))
-expect_true(median(res$correlation, na.rm = TRUE) > metadata(res)$null[["q97.5"]])
+medianCor <- median(res$correlation, na.rm = TRUE)
+expect_true(medianCor > metadata(res)$null[["q97.5"]])
 expect_true(abs(metadata(res)$null[["median"]]) < 0.05)
 expect_true(all(res$pvalue > 0 & res$pvalue <= 1))
 expect_true(all(res$padj >= res$pvalue))
@@ -60,17 +62,18 @@ A <- pairs[[1]]$mat
 B <- pairs[[2]]$mat
 B[1, 1:5] <- NA
 rc <- MultiOmicQC:::.rowCor(A, B, "spearman")
-expect_equal(rc$r[1], cor(A[1, ], B[1, ], method = "spearman",
-    use = "complete.obs"))
+expected <- cor(A[1, ], B[1, ], method = "spearman", use = "complete.obs")
+expect_equal(rc$r[1], expected)
 expect_identical(rc$n[1], 41)
-expect_equal(MultiOmicQC:::.rowCor(A, B, "pearson")$r[2],
-    cor(A[2, ], B[2, ]))
+rcP <- MultiOmicQC:::.rowCor(A, B, "pearson")
+expect_equal(rcP$r[2], cor(A[2, ], B[2, ]))
 
 ## reproducible with a seed; nperm = 0 skips the null
 set.seed(2)
 p1 <- checkFeatureCorrelation(miniACC, exps)$pvalue
 set.seed(2)
-expect_identical(checkFeatureCorrelation(miniACC, exps)$pvalue, p1)
+p2 <- checkFeatureCorrelation(miniACC, exps)$pvalue
+expect_identical(p2, p1)
 res0 <- checkFeatureCorrelation(miniACC, exps, nperm = 0)
 expect_true(all(is.na(res0$pvalue)))
 expect_null(metadata(res0)$null)

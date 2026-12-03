@@ -27,10 +27,8 @@ expect_message(mapFeatures(withUniprot, "RPPAArray", orgdb), "Mapped")
 mapped <- suppressMessages(mapFeatures(withUniprot, "RPPAArray", orgdb))
 expect_inherits(mapped, "MultiAssayExperiment")
 expect_identical(rownames(mapped[["RPPAArray"]]), symbols)
-expect_identical(
-    SummarizedExperiment::rowData(mapped[["RPPAArray"]])$UNIPROT,
-    unname(rownames(rppa))
-)
+rd <- SummarizedExperiment::rowData(mapped[["RPPAArray"]])
+expect_identical(rd$UNIPROT, unname(rownames(rppa)))
 expect_identical(mapped[["RNASeq2GeneNorm"]], miniACC[["RNASeq2GeneNorm"]])
 set.seed(1)
 res <- checkFeatureCorrelation(mapped, c("RNASeq2GeneNorm", "RPPAArray"))
@@ -60,10 +58,8 @@ dupeMae[["RPPAArray"]] <- dupe
 expect_message(mapFeatures(dupeMae, "RPPAArray", orgdb), "1 duplicated")
 mapped <- suppressMessages(mapFeatures(dupeMae, "RPPAArray", orgdb))
 expect_identical(rownames(mapped[["RPPAArray"]]), symbols)
-expect_identical(
-    SummarizedExperiment::rowData(mapped[["RPPAArray"]])$UNIPROT[1],
-    rownames(dupe)[2]
-)
+rd <- SummarizedExperiment::rowData(mapped[["RPPAArray"]])
+expect_identical(rd$UNIPROT[1], rownames(dupe)[2])
 
 ## matrix experiments are supported
 asMatrix <- withUniprot

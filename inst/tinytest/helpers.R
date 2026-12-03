@@ -23,13 +23,9 @@ makeRanged <- function(chrs, seqlengths = NULL, genome = NULL) {
 ## Append named ranged experiments to miniACC
 addRanged <- function(...) {
     newExps <- list(...)
-    suppressWarnings(
-        do.call(
-            c,
-            c(list(miniACC), newExps,
-                list(mapFrom = rep("RNASeq2GeneNorm", length(newExps))))
-        )
-    )
+    mapFrom <- rep("RNASeq2GeneNorm", length(newExps))
+    args <- c(list(miniACC), newExps, list(mapFrom = mapFrom))
+    suppressWarnings(do.call(c, args))
 }
 
 quietly <- function(expr) suppressMessages(suppressWarnings(expr))
@@ -40,9 +36,12 @@ quietly <- function(expr) suppressMessages(suppressWarnings(expr))
 makeSexGenes <- function(sexes = NULL, lossOfY = character()) {
     samples <- colnames(miniACC)[["RNASeq2GeneNorm"]]
     smap <- sampleMap(miniACC)
-    primary <- smap$primary[match(samples, smap$colname)]
-    if (is.null(sexes))
-        sexes <- miniACC$gender[match(primary, rownames(colData(miniACC)))]
+    idx <- match(samples, smap$colname)
+    primary <- smap$primary[idx]
+    if (is.null(sexes)) {
+        idx <- match(primary, rownames(colData(miniACC)))
+        sexes <- miniACC$gender[idx]
+    }
     isMale <- sexes == "male"
     jitter <- 0.3 * sin(seq_along(samples))
     expr <- rbind(
@@ -68,9 +67,11 @@ addSexGenes <- function(..., data = makeSexGenes(...)) {
 ## A second expression platform simulated from the RNA-seq data (log2 scale
 ## plus noise), optionally with sample labels reordered by 'perm'
 makePlatform2 <- function(perm = NULL, sd = 1, seed = 123L) {
-    rna <- log2(SummarizedExperiment::assay(miniACC[["RNASeq2GeneNorm"]]) + 1)
+    counts <- SummarizedExperiment::assay(miniACC[["RNASeq2GeneNorm"]])
+    rna <- log2(counts + 1)
     set.seed(seed)
-    p2 <- rna + matrix(rnorm(length(rna), sd = sd), nrow(rna))
+    noise <- matrix(rnorm(length(rna), sd = sd), nrow = nrow(rna))
+    p2 <- rna + noise
     if (!is.null(perm))
         p2 <- p2[, perm]
     colnames(p2) <- colnames(rna)
@@ -78,7 +79,8 @@ makePlatform2 <- function(perm = NULL, sd = 1, seed = 123L) {
 }
 
 addPlatform2 <- function(...) {
+    p2 <- makePlatform2(...)
     suppressWarnings(
-        c(miniACC, platform2 = makePlatform2(...), mapFrom = "RNASeq2GeneNorm")
+        c(miniACC, platform2 = p2, mapFrom = "RNASeq2GeneNorm")
     )
 }

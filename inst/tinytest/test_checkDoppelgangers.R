@@ -53,7 +53,8 @@ expect_true(isSymmetric(sim))
 expect_true(all(sim[upper.tri(sim)] < tanh(0.99)))
 expect_identical(metadata(res)$minSimilarity, tanh(0.99))
 ## columns with no values are dropped
-allNA <- names(cd)[vapply(cd, function(v) all(is.na(v)), logical(1L))]
+isAllNA <- vapply(cd, function(v) all(is.na(v)), logical(1L))
+allNA <- names(cd)[isAllNA]
 expect_identical(metadata(res)$columns, setdiff(names(cd), allNA))
 
 ## a patient entered twice under different IDs is flagged
@@ -69,8 +70,10 @@ expect_identical(nrow(res), 1L)
 expect_identical(res$primary1, patients[3])
 expect_identical(res$primary2, patients[12])
 expect_true(res$similarity > 0.85 && res$similarity < 1)
-both <- !is.na(as.matrix(as.data.frame(cd[patients[3], ])))
-expect_identical(res$compared, sum(both[, metadata(res)$columns]))
+row3 <- as.matrix(as.data.frame(cd[patients[3], ]))
+both <- !is.na(row3)
+compared <- sum(both[, metadata(res)$columns])
+expect_identical(res$compared, compared)
 
 ## pairs are ordered by decreasing similarity; an exact copy (ID included)
 ## scores 1
@@ -110,11 +113,10 @@ expect_error(
 if (requireNamespace("Biobase", quietly = TRUE)) {
     pdata <- as.data.frame(colData(dup))
     pdata <- pdata[, metadata(res)$columns]
-    eset <- Biobase::ExpressionSet(
-        matrix(0, nrow = 1L, ncol = nrow(pdata),
-            dimnames = list("g", rownames(pdata))),
-        phenoData = Biobase::AnnotatedDataFrame(pdata)
-    )
+    exprs <- matrix(0, nrow = 1L, ncol = nrow(pdata),
+        dimnames = list("g", rownames(pdata)))
+    pheno <- Biobase::AnnotatedDataFrame(pdata)
+    eset <- Biobase::ExpressionSet(exprs, phenoData = pheno)
     other <- eset[, rev(seq_len(ncol(eset)))]
     expected <- doppelgangR::phenoFinder(list(eset, other))
     expected <- expected[, rownames(pdata)]
