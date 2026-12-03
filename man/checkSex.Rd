@@ -112,4 +112,11 @@ package infers sex from Y-chromosome probe expression without reported
 sex labels, which can help with microarray datasets that lack sex
 annotations. Unlike \code{checkSex}, it does not use \emph{XIST}, so
 male tumors that have lost chromosome Y expression are called female.
+
+The \code{sex_check()} function of the
+\href{https://bioconductor.org/packages/rnaSentry}{rnaSentry} package also
+compares reported sex with \emph{XIST} and Y-chromosome gene expression, for a
+single \code{SummarizedExperiment}. It calls sex from the difference in rank
+between \emph{XIST} and the Y genes with a fixed cutoff, rather than with
+thresholds calibrated on the reported sexes.
 }

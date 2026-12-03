@@ -145,6 +145,13 @@
 #' annotations. Unlike `checkSex`, it does not use *XIST*, so
 #' male tumors that have lost chromosome Y expression are called female.
 #'
+#' The `sex_check()` function of the
+#' [rnaSentry](https://bioconductor.org/packages/rnaSentry) package also
+#' compares reported sex with *XIST* and Y-chromosome gene expression, for a
+#' single `SummarizedExperiment`. It calls sex from the difference in rank
+#' between *XIST* and the Y genes with a fixed cutoff, rather than with
+#' thresholds calibrated on the reported sexes.
+#'
 #' @param x A [MultiAssayExperiment][MultiAssayExperiment::MultiAssayExperiment-class]
 #'
 #' @param experiment `character(1)` The name of a gene expression
